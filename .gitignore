@@ -1,0 +1,7 @@
+node_modules/
+lib/
+dist/
+out/
+*.log
+.DS_Store
+.dsh-mesh/

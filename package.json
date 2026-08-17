@@ -1,0 +1,13 @@
+{
+  "name": "dsh-mesh",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Run DeepSeek Harness as a resident service on several machines, reach them all from one desktop app, and move sessions between them.",
+  "engines": { "node": "^22.19 || >=24" },
+  "scripts": {
+    "build": "pnpm -r build",
+    "typecheck": "pnpm -r typecheck"
+  },
+  "packageManager": "pnpm@11.7.0"
+}
