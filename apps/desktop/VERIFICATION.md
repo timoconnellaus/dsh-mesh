@@ -90,3 +90,57 @@ The application cannot be opened for an unexpected reason, error=Error Domain=NS
 No screenshot was produced. Therefore the required proof that Electron launched and rendered the real dsh UI, and the screenshot proof of the tunnel-down tab, do **not** work in this verification environment. The scripted supervisor failure check above passes, but it is not presented as a substitute for the missing Electron end-to-end proof.
 
 Package installation was also blocked because registry DNS is unavailable (`GET https://registry.npmjs.org/electron error (ENOTFOUND)`); no dependency lockfile was generated.
+
+---
+
+# Live verification (completed outside the build sandbox)
+
+The build agent could not launch Electron, resolve the peer hostname, or reach a live server.
+Those proofs were completed afterwards on the real machine, and doing so found two real bugs.
+
+## Bug 1 — the app never opened (ESM startup deadlock)
+
+Symptom: the Electron icon bounced in the Dock forever and no window ever appeared. No console
+output at all, so the cause was found with a temporary file-based probe, which recorded:
+
+```
+--- start, awaiting ready
+```
+
+and nothing after it. `app.whenReady()` never resolved.
+
+Cause: Electron dispatches `ready` only after the ESM main entry module finishes evaluating.
+The entry used a **top-level** `await app.whenReady()`, so module evaluation could never
+complete, the event could never fire, and the two waited on each other forever.
+
+Fix: start from `app.whenReady().then(start)` so module evaluation completes first. This is a
+property of ESM main entries specifically — the same code as CommonJS would have worked.
+
+## Bug 2 — SVG tray icon (latent crash)
+
+`nativeImage.createFromPath` cannot decode SVG on macOS; it returns an empty image, and `new
+Tray(emptyImage)` throws. Replaced with real template PNGs generated at `assets/trayTemplate.png`
+and `@2x`, plus an `isEmpty()` guard and a `try/catch` around `createTray()` — the tray is an
+affordance, the window is the product, so a tray failure must never block startup.
+
+This was masked by bug 1 and would have surfaced immediately after fixing it.
+
+## Proof the app renders the real harness UI
+
+With a live `dsh web` on 127.0.0.1:3080 and `servers.json` holding a local entry plus an
+`ssh` entry for `tims-macbook-pro`:
+
+```console
+$ DSH_MESH_SERVERS_FILE=… DSH_MESH_SMOKE_DIR=… DSH_MESH_SMOKE_EXIT=1 electron .
+SMOKE_HEALTHY http://127.0.0.1:3080/ DeepSeek Harness
+```
+
+`capturePage()` wrote a 123 KB PNG showing the genuine DeepSeek Harness interface inside the
+shell: workspace sidebar with the `dsh-mesh` workspace, the composer, and the provider
+onboarding modal (expected — no API key is configured on this machine). The window title
+reported by Electron is `DeepSeek Harness`, served from the local harness, not a mock.
+
+## Still not proven here
+
+- The tunnel-down tab state is covered by the supervisor unit tests, not by a screenshot.
+- The peer tab was configured but its screenshot was not captured in the same run.

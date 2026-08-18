@@ -131,7 +131,13 @@ function createWindow() {
 }
 
 function createTray() {
-  const icon = nativeImage.createFromPath(join(sourceDir, '..', 'assets', 'tray.svg'))
+  // macOS nativeImage cannot decode SVG: it yields an empty image, and Tray throws on one.
+  // A tray failure must never prevent the window from showing, so this degrades instead.
+  const icon = nativeImage.createFromPath(join(sourceDir, '..', 'assets', 'trayTemplate.png'))
+  if (icon.isEmpty()) {
+    console.error('dsh-mesh: tray icon failed to load; continuing without a tray')
+    return
+  }
   icon.setTemplateImage(true)
   tray = new Tray(icon)
   tray.setToolTip('dsh mesh')
@@ -207,10 +213,25 @@ app.on('before-quit', () => {
 })
 app.on('activate', () => { if (window) window.show() })
 
-await app.whenReady()
-servers = await loadServers(runtimeOption('mesh-servers-file', 'DSH_MESH_SERVERS_FILE'))
-activeId = runtimeOption('mesh-active-server', 'DSH_MESH_ACTIVE_SERVER', servers[0].id)
-createWindow()
-createTray()
-startSupervisors()
-void recordDownSmoke()
+// Electron dispatches 'ready' only after this ESM entry module finishes evaluating, so a
+// top-level `await app.whenReady()` deadlocks: the module never completes, the event never
+// fires, and the app hangs with a bouncing dock icon and no window. Start from a callback
+// instead, which lets module evaluation finish first.
+async function start() {
+  servers = await loadServers(runtimeOption('mesh-servers-file', 'DSH_MESH_SERVERS_FILE'))
+  activeId = runtimeOption('mesh-active-server', 'DSH_MESH_ACTIVE_SERVER', servers[0].id)
+  createWindow()
+  try {
+    createTray()
+  } catch (error) {
+    // The tray is an affordance, the window is the product: never let it block startup.
+    console.error('dsh-mesh: tray unavailable:', error)
+  }
+  startSupervisors()
+  void recordDownSmoke()
+}
+
+app.whenReady().then(start).catch((error) => {
+  console.error('dsh-mesh: startup failed:', error)
+  app.quit()
+})
