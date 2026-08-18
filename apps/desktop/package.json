@@ -1,0 +1,16 @@
+{
+  "name": "@dsh-mesh/desktop",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "main": "src/main.js",
+  "scripts": {
+    "start": "electron .",
+    "test": "node --test test/*.test.js",
+    "typecheck": "node --check src/main.js && node --check src/config.js && node --check src/supervisor.js && node --check src/renderer.js && node --check src/preload.cjs",
+    "build": "pnpm run typecheck"
+  },
+  "devDependencies": {
+    "electron": "40.10.2"
+  }
+}

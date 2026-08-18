@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>dsh mesh</title>
+    <link rel="stylesheet" href="shell.css">
+  </head>
+  <body>
+    <header id="tabs" aria-label="dsh servers"></header>
+    <main id="status" role="status" aria-live="polite">
+      <div class="status-card">
+        <div id="status-dot" class="dot connecting"></div>
+        <h1 id="status-title">Connecting…</h1>
+        <p id="status-detail">Contacting dsh…</p>
+        <button id="retry" type="button">Retry now</button>
+      </div>
+    </main>
+    <script type="module" src="renderer.js"></script>
+  </body>
+</html>

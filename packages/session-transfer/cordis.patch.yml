@@ -1,0 +1,6 @@
+- insert:
+    - id: session-transfer
+      name: '@timoconnellaus/dsh-session-transfer'
+      config:
+        peers: []
+        requestTimeoutMs: 30000

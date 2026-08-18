@@ -1,0 +1,18 @@
+# Each config below is the complete replacement for that row; dsh patch config is not deep-merged.
+
+- id: approval
+  config:
+    policy: never # Prevent an unattended approval request from parking a turn forever.
+
+- id: directory-picker
+  disabled: true # Prevent the auto picker from selecting native dialogs on an unattended console.
+
+- insert:
+    - id: directory-picker-browse
+      name: '@deepseek-ai/dsh-host-directory-picker-browse' # Provide server-side browsing instead of an unattended native dialog.
+    - id: ui-directory-picker-browse
+      name: '@deepseek-ai/dsh-client-ui-directory-picker-browse' # Provide the browser UI needed to drive the server-side picker.
+
+- id: api-gateway
+  config:
+    nativeOpen: false # Prevent remote “open file” actions from opening on the server machine's desktop.
