@@ -1,8 +1,39 @@
-# Each config below is the complete replacement for that row; dsh patch config is not deep-merged.
+# Profile patch for a resident, unattended dsh service.
+#
+# Each `config:` below REPLACES that row's whole config — dsh patch layers are shallow
+# top-level assignment, not a deep merge. That is why the permission row restates the entire
+# preset table rather than adding one entry to it.
 
 - id: approval
   config:
-    policy: never # Prevent an unattended approval request from parking a turn forever.
+    policy: never # An approval request with nobody attached parks the turn forever: there is
+                  # no timeout anywhere in the approval path. Denying deterministically lets
+                  # the turn continue instead of silently stalling until someone reconnects.
+
+# The permission service validates that the composed (sandbox, approval) defaults name a
+# preset, and refuses to load otherwise. The stock table has no workspace-write + never
+# entry, so `approval: never` above matches nothing and boots fail with:
+#   permission: composed sandbox and approval defaults match no preset; configure defaultPreset explicitly
+# Rather than reach for danger-full-access — which buys quiet approvals by removing sandboxing
+# altogether — declare the pairing we actually want and select it.
+- id: permission
+  config:
+    presets:
+      read-only:
+        sandbox: read-only
+        approval: ask
+      workspace-write:
+        sandbox: workspace-write
+        approval: ask
+      danger-full-access:
+        sandbox: danger-full-access
+        approval: never
+      unattended:
+        sandbox: workspace-write # Writes stay confined to the workspace.
+        approval: never          # Escalation requests are denied, not parked.
+        name: unattended
+        description: Workspace-confined writes, with escalation requests denied rather than left waiting for someone to answer them.
+    defaultPreset: unattended
 
 - id: directory-picker
   disabled: true # Prevent the auto picker from selecting native dialogs on an unattended console.
@@ -15,4 +46,4 @@
 
 - id: api-gateway
   config:
-    nativeOpen: false # Prevent remote “open file” actions from opening on the server machine's desktop.
+    nativeOpen: false # Prevent remote "open file" actions from opening on the server machine's desktop.
